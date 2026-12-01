@@ -23,7 +23,7 @@ export default function MainTabs({ route }) {
 
   return (
     <Tab.Navigator
-      initialRouteName="Inventario"
+      initialRouteName={isAdmin ? "Admin" : "Inventario"}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.green,
@@ -39,38 +39,42 @@ export default function MainTabs({ route }) {
         },
       }}
     >
-      <Tab.Screen
-        name="Inventario"
-        component={Catalog}
-        options={{
-          title: "Explorar",
-          tabBarLabel: "Explorar",
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon
-              name="earth-outline"
-              nameActive="earth"
-              focused={focused}
-              color={color}
-            />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Prestamos"
-        component={Loans}
-        options={{
-          title: "Mis préstamos",
-          tabBarLabel: "Préstamos",
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon
-              name="bag-outline"
-              nameActive="bag"
-              focused={focused}
-              color={color}
-            />
-          ),
-        }}
-      />
+      {!isAdmin && (
+        <Tab.Screen
+          name="Inventario"
+          component={Catalog}
+          options={{
+            title: "Explorar",
+            tabBarLabel: "Explorar",
+            tabBarIcon: ({ focused, color }) => (
+              <TabIcon
+                name="earth-outline"
+                nameActive="earth"
+                focused={focused}
+                color={color}
+              />
+            ),
+          }}
+        />
+      )}
+      {!isAdmin && (
+        <Tab.Screen
+          name="Prestamos"
+          component={Loans}
+          options={{
+            title: "Mis préstamos",
+            tabBarLabel: "Préstamos",
+            tabBarIcon: ({ focused, color }) => (
+              <TabIcon
+                name="bag-outline"
+                nameActive="bag"
+                focused={focused}
+                color={color}
+              />
+            ),
+          }}
+        />
+      )}
       {isAdmin && (
         <Tab.Screen
           name="Admin"

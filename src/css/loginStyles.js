@@ -167,6 +167,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 14,
   },
+  formMessage: {
+    color: "#c75d55",
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 8,
+    textAlign: "center",
+  },
   linkRow: {
     flexDirection: "row",
     justifyContent: "center",

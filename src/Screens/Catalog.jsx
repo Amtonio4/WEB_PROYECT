@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -9,7 +9,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { colors } from "../css/theme";
 import LogoutButton from "../Components/LogoutButton";
 import { apiRequest, getApiErrorMessage } from "../services/api";
@@ -50,7 +50,6 @@ export default function Catalog() {
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -75,42 +74,54 @@ export default function Catalog() {
     };
   }, [navigation]);
 
-  useEffect(() => {
-    if (!session?.token) return undefined;
-    let active = true;
-
-    const timer = setTimeout(() => {
+  const fetchMaterials = useCallback(
+    async (isActive = () => true) => {
+      if (!session?.token) return;
       setLoading(true);
       setError("");
-      apiRequest("/api/sports/items", {
-        token: session.token,
-        params: {
-          disponible: true,
-          deporte: category === "Todos" ? undefined : category,
-          search: search.trim() || undefined,
-        },
-      })
-        .then((result) => {
-          if (!Array.isArray(result)) {
-            throw new Error("La API devolvió un catálogo inválido.");
-          }
-          if (active) setMaterials(result);
-        })
-        .catch(async (requestError) => {
-          if (!active) return;
-          const redirected = await redirectIfUnauthorized(requestError, navigation);
-          if (active && !redirected) setError(getApiErrorMessage(requestError));
-        })
-        .finally(() => {
-          if (active) setLoading(false);
+      try {
+        const result = await apiRequest("/api/sports/items", {
+          token: session.token,
+          params: {
+            disponible: true,
+            deporte: category === "Todos" ? undefined : category,
+            search: search.trim() || undefined,
+          },
         });
-    }, search.trim() ? 250 : 0);
+        if (!Array.isArray(result)) {
+          throw new Error("La API devolvió un catálogo inválido.");
+        }
+        if (isActive()) {
+          setMaterials(
+            result.filter(
+              (item) => item.cantidadTotal > 0 && item.disponibles > 0,
+            ),
+          );
+        }
+      } catch (requestError) {
+        if (!isActive()) return;
+        const redirected = await redirectIfUnauthorized(requestError, navigation);
+        if (isActive() && !redirected) setError(getApiErrorMessage(requestError));
+      } finally {
+        if (isActive()) setLoading(false);
+      }
+    },
+    [session, category, search, navigation],
+  );
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [session, category, search, reloadKey, navigation]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const timer = setTimeout(
+        () => fetchMaterials(() => active),
+        search.trim() ? 250 : 0,
+      );
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }, [fetchMaterials, search]),
+  );
 
   return (
     <ScrollView
@@ -180,7 +191,7 @@ export default function Catalog() {
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity
             style={styles.retryButton}
-            onPress={() => setReloadKey((value) => value + 1)}
+            onPress={() => fetchMaterials()}
           >
             <Text style={styles.retryText}>Reintentar</Text>
           </TouchableOpacity>

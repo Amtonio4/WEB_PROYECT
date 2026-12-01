@@ -30,6 +30,7 @@ export default function Detail() {
   const [activityIndex, setActivityIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
+  const isAdmin = session?.user?.rol === "ADMIN";
 
   useEffect(() => {
     let active = true;
@@ -55,6 +56,13 @@ export default function Detail() {
   }, [navigation]);
 
   const requestLoan = async () => {
+    if (isAdmin) {
+      Alert.alert(
+        "Acción no permitida",
+        "Las cuentas administrador solo pueden gestionar el sistema.",
+      );
+      return;
+    }
     if (loading || !session?.token || !item?.id) return;
     setLoading(true);
     try {
@@ -94,6 +102,23 @@ export default function Detail() {
         <Text style={styles.subtitle}>No se encontró el material solicitado.</Text>
         <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.goBack()}>
           <Text style={styles.primaryButtonText}>Volver al catálogo</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (isAdmin) {
+    return (
+      <View style={styles.invalidItem}>
+        <Text style={styles.title}>Acceso restringido</Text>
+        <Text style={styles.subtitle}>
+          Esta cuenta solo puede administrar el sistema, no solicitar préstamos.
+        </Text>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => navigation.navigate("Catalog", { screen: "Admin" })}
+        >
+          <Text style={styles.primaryButtonText}>Ir a administración</Text>
         </TouchableOpacity>
       </View>
     );

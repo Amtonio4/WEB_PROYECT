@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { colors } from "../css/theme";
 import LogoutButton from "../Components/LogoutButton";
 import { apiRequest, getApiErrorMessage } from "../services/api";
@@ -36,7 +36,6 @@ export default function Loans() {
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -61,37 +60,39 @@ export default function Loans() {
     };
   }, [navigation]);
 
-  useEffect(() => {
-    if (!session?.token) return undefined;
-    let active = true;
-
-    Promise.resolve()
-      .then(() => {
-        if (!active) return null;
-        setLoading(true);
-        setError("");
-        return apiRequest("/api/sports/loans", { token: session.token });
-      })
-      .then((result) => {
-        if (result === null) return;
+  const fetchLoans = useCallback(
+    async (isActive = () => true) => {
+      if (!session?.token) return;
+      setLoading(true);
+      setError("");
+      try {
+        const result = await apiRequest("/api/sports/loans", {
+          token: session.token,
+        });
         if (!Array.isArray(result)) {
           throw new Error("La API devolvió una lista de préstamos inválida.");
         }
-        if (active) setLoans(result);
-      })
-      .catch(async (requestError) => {
-        if (!active) return;
+        if (isActive()) setLoans(result);
+      } catch (requestError) {
+        if (!isActive()) return;
         const redirected = await redirectIfUnauthorized(requestError, navigation);
-        if (active && !redirected) setError(getApiErrorMessage(requestError));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        if (isActive() && !redirected) setError(getApiErrorMessage(requestError));
+      } finally {
+        if (isActive()) setLoading(false);
+      }
+    },
+    [session, navigation],
+  );
 
-    return () => {
-      active = false;
-    };
-  }, [session, reloadKey, navigation]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      fetchLoans(() => active);
+      return () => {
+        active = false;
+      };
+    }, [fetchLoans]),
+  );
 
   const activeLoans = loans.filter((loan) => loan.estatus === "ACTIVO").length;
   const visibleLoans = filter
@@ -155,7 +156,7 @@ export default function Loans() {
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity
             style={styles.retryButton}
-            onPress={() => setReloadKey((value) => value + 1)}
+            onPress={() => fetchLoans()}
           >
             <Text style={styles.retryText}>Reintentar</Text>
           </TouchableOpacity>

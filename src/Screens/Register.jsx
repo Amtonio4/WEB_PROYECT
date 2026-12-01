@@ -27,8 +27,10 @@ function Register() {
   });
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const handleChange = (name, value) => {
+    setFormError("");
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -37,6 +39,7 @@ function Register() {
 
   const handleSubmit = async () => {
     if (loading) return;
+    setFormError("");
     if (
       !formData.nombre.trim() ||
       !formData.matricula.trim() ||
@@ -80,7 +83,13 @@ function Register() {
       const user = await login(credentials.email, credentials.password);
       navigation.replace("Catalog", { user });
     } catch (error) {
-      Alert.alert("No se pudo completar el registro", getApiErrorMessage(error));
+      if (error?.status === 409) {
+        setFormError(
+          "Este correo o matrícula ya está registrado. Inicia sesión o usa datos diferentes.",
+        );
+      } else {
+        Alert.alert("No se pudo completar el registro", getApiErrorMessage(error));
+      }
     } finally {
       setLoading(false);
     }
@@ -243,6 +252,11 @@ function Register() {
                 {loading ? "Creando cuenta..." : "Registrarme"}
               </Text>
             </TouchableOpacity>
+            {formError ? (
+              <Text style={styles.formMessage} accessibilityRole="alert">
+                {formError}
+              </Text>
+            ) : null}
 
             {/* Volver al login */}
             <View style={styles.linkRow}>
